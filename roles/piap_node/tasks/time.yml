@@ -1,0 +1,13 @@
+---
+- name: Read the NTP setting
+  ansible.builtin.command: timedatectl show --property=NTP --value
+  register: piap_node_ntp
+  changed_when: false
+  failed_when: false
+
+- name: Enable NTP synchronisation
+  ansible.builtin.command: timedatectl set-ntp true
+  when:
+    - piap_node_ntp.rc == 0
+    - piap_node_ntp.stdout | trim != 'yes'
+  changed_when: true

@@ -1,0 +1,6 @@
+---
+- name: Deploy piap nodes
+  hosts: piap_nodes
+  become: true
+  roles:
+    - role: piap_node

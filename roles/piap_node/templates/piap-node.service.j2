@@ -1,0 +1,44 @@
+# {{ ansible_managed }}
+[Unit]
+Description=piap node ({{ piap_node_image }})
+Documentation=https://piap.io/developers
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStartPre=-/usr/bin/docker rm -f {{ piap_node_container_name }}
+ExecStart=/usr/bin/docker run --rm --name {{ piap_node_container_name }} \
+  --stop-timeout {{ piap_node_stop_timeout }} \
+  --read-only --tmpfs /tmp \
+  --env-file /etc/piap/node.env \
+  -v /etc/piap/token:/run/secrets/piap_token:ro \
+  -v {{ piap_node_data_volume }}:/data \
+{% if piap_node_variant == 'cuda' %}
+  --gpus all \
+{% elif piap_node_variant == 'rocm' %}
+  --device /dev/kfd --device /dev/dri \
+{% elif piap_node_variant == 'vulkan' %}
+  --device /dev/dri \
+{% endif %}
+{% for gid in piap_node_group_add | default([]) %}
+  --group-add {{ gid }} \
+{% endfor %}
+{% if piap_node_publish_metrics %}
+  -p {{ piap_node_metrics_bind }} \
+{% endif %}
+  --health-cmd "piap-node health" --health-interval 30s --health-timeout 5s \
+  --health-retries 3 --health-start-period 120s \
+  {{ piap_node_image }}
+ExecStop=/usr/bin/docker stop -t {{ piap_node_stop_timeout }} {{ piap_node_container_name }}
+TimeoutStartSec=0
+TimeoutStopSec={{ piap_node_stop_timeout | int + 30 }}
+Restart=always
+RestartSec=15
+# Exit code 2 = invalid configuration, 3 = token rejected: restarting does not help.
+RestartPreventExitStatus=2 3
+
+[Install]
+WantedBy=multi-user.target

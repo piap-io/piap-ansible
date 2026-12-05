@@ -1,0 +1,27 @@
+---
+galaxy_info:
+  role_name: piap_node
+  namespace: piap
+  author: piap-ansible contributors
+  description: Runs the official piap node image as a systemd-managed Docker container.
+  license: Apache-2.0
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: EL
+      versions:
+        - "8"
+        - "9"
+        - "10"
+  galaxy_tags:
+    - piap
+    - docker
+    - gpu
+dependencies: []

@@ -1,0 +1,73 @@
+---
+- name: Read the NVIDIA driver version
+  ansible.builtin.command: nvidia-smi --query-gpu=driver_version --format=csv,noheader
+  register: piap_node_nvidia_smi
+  changed_when: false
+  failed_when: false
+
+- name: Check the NVIDIA driver
+  ansible.builtin.assert:
+    that:
+      - piap_node_nvidia_smi.rc == 0
+      - (piap_node_nvidia_smi.stdout_lines | first).split('.') | first | int >= piap_node_nvidia_min_driver | int
+    fail_msg: >-
+      The cuda variant needs the NVIDIA driver {{ piap_node_nvidia_min_driver }} or later on the host
+      (nvidia-smi returned rc={{ piap_node_nvidia_smi.rc }}). Install it first; this role does not install drivers.
+    quiet: true
+
+- name: Add the NVIDIA Container Toolkit apt repository
+  ansible.builtin.deb822_repository:
+    name: nvidia-container-toolkit
+    types: deb
+    uris: "https://nvidia.github.io/libnvidia-container/stable/deb/{{ piap_node_deb_arch }}"
+    suites: /
+    signed_by: https://nvidia.github.io/libnvidia-container/gpgkey
+  register: piap_node_nvidia_repo_deb
+  when:
+    - piap_node_install_nvidia_toolkit | bool
+    - ansible_facts['os_family'] == 'Debian'
+
+- name: Install NVIDIA Container Toolkit (Debian family)
+  ansible.builtin.apt:
+    name: nvidia-container-toolkit
+    state: present
+    update_cache: "{{ piap_node_nvidia_repo_deb is changed }}"
+  when:
+    - piap_node_install_nvidia_toolkit | bool
+    - ansible_facts['os_family'] == 'Debian'
+
+- name: Add the NVIDIA Container Toolkit yum repository
+  ansible.builtin.yum_repository:
+    name: nvidia-container-toolkit
+    description: nvidia-container-toolkit
+    baseurl: https://nvidia.github.io/libnvidia-container/stable/rpm/$basearch
+    repo_gpgcheck: true
+    gpgcheck: false
+    gpgkey: https://nvidia.github.io/libnvidia-container/gpgkey
+    sslverify: true
+    enabled: true
+  when:
+    - piap_node_install_nvidia_toolkit | bool
+    - ansible_facts['os_family'] == 'RedHat'
+
+- name: Install NVIDIA Container Toolkit (RHEL family)
+  ansible.builtin.dnf:
+    name: nvidia-container-toolkit
+    state: present
+  when:
+    - piap_node_install_nvidia_toolkit | bool
+    - ansible_facts['os_family'] == 'RedHat'
+
+- name: Read the Docker daemon configuration
+  ansible.builtin.slurp:
+    src: /etc/docker/daemon.json
+  register: piap_node_daemon_json
+  failed_when: false
+
+- name: Configure the NVIDIA runtime for Docker
+  ansible.builtin.command: nvidia-ctk runtime configure --runtime=docker
+  when: >-
+    piap_node_daemon_json.content is not defined
+    or '"nvidia"' not in (piap_node_daemon_json.content | b64decode)
+  changed_when: true
+  notify: Restart docker

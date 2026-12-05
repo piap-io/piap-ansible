@@ -1,0 +1,9 @@
+*.retry
+collections/
+.vault_pass*
+vault-password*
+# Real vault files are encrypted with ansible-vault before being committed;
+# this repository only ships the example.
+inventory/example/group_vars/*/vault.yml
+__pycache__/
+.ansible/

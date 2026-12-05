@@ -1,0 +1,6 @@
+---
+# Copy to vault.yml, put your server token and encrypt it:
+#   cp vault.yml.example vault.yml
+#   ansible-vault encrypt vault.yml
+# Never commit vault.yml unencrypted.
+vault_piap_node_token: "piap_st_REPLACE_ME"

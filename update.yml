@@ -1,0 +1,12 @@
+---
+# Rolling update to a new image version, one host at a time by default:
+#   ansible-playbook update.yml -e piap_node_version=0.2.0
+# The graceful shutdown returns in-flight requests to the network without penalty.
+- name: Update piap nodes
+  hosts: piap_nodes
+  become: true
+  serial: "{{ piap_update_serial | default(1) }}"
+  vars:
+    piap_node_wait_ready: true
+  roles:
+    - role: piap_node

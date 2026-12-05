@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+# Docker also needs the proxy to pull the image (piap docs, On-premise).
+[Service]
+Environment="HTTPS_PROXY={{ piap_node_https_proxy }}"
+{% if piap_node_no_proxy | length > 0 %}
+Environment="NO_PROXY={{ piap_node_no_proxy }}"
+{% endif %}

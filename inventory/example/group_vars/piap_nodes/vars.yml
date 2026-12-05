@@ -1,0 +1,17 @@
+---
+# Settings shared by the fleet. Every option is documented in
+# roles/piap_node/defaults/main.yml and in the README.
+piap_node_token: "{{ vault_piap_node_token }}"
+
+piap_node_version: "0.1.0"
+
+piap_node_env:
+  PIAP_NETWORK: prod
+  PIAP_MAX_MEMORY_PERCENT: "70"
+  PIAP_DISK_GB: "40"
+  PIAP_MAX_CONCURRENT: "1"
+  PIAP_DAILY_TOKENS: "0"
+  PIAP_YIELD: "off"
+  PIAP_OWN_USE: "on"
+  PIAP_LOCATION: country
+  TZ: UTC

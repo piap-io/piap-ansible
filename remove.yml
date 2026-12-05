@@ -1,0 +1,13 @@
+---
+# Stops the node with a graceful shutdown and removes its unit, configuration and token.
+# The data volume is kept unless -e piap_node_remove_data=true (then the computer
+# joins as a new one next time). Remove it from My computers or revoke the token
+# in your Account to take it out of the list.
+- name: Remove piap nodes
+  hosts: piap_nodes
+  become: true
+  tasks:
+    - name: Remove the piap node
+      ansible.builtin.include_role:
+        name: piap_node
+        tasks_from: remove.yml

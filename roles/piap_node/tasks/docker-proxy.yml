@@ -1,0 +1,26 @@
+---
+- name: Create the Docker drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: piap_node_https_proxy | length > 0
+
+- name: Configure the proxy for Docker image pulls
+  ansible.builtin.template:
+    src: docker-proxy.conf.j2
+    dest: /etc/systemd/system/docker.service.d/piap-proxy.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: piap_node_https_proxy | length > 0
+  notify: Restart docker
+
+- name: Remove the Docker proxy drop-in when no proxy is set
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d/piap-proxy.conf
+    state: absent
+  when: piap_node_https_proxy | length == 0
+  notify: Restart docker

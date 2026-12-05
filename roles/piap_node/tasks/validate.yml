@@ -1,0 +1,33 @@
+---
+- name: Check the token
+  ansible.builtin.assert:
+    that:
+      - piap_node_token | length > 0
+      - piap_node_token is match('^piap_st_')
+    fail_msg: piap_node_token must be a server token (piap_st_...) with the pull and computers scopes, stored with ansible-vault.
+    quiet: true
+  no_log: true
+
+- name: Check the operating system
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] in ['Debian', 'RedHat']
+      - ansible_facts['architecture'] in ['x86_64', 'aarch64']
+    fail_msg: Supported hosts are Debian/Ubuntu and RHEL-family on x86_64 or aarch64.
+    quiet: true
+
+- name: Check the variant against the architecture
+  ansible.builtin.assert:
+    that:
+      - piap_node_variant in ['cpu', 'cuda'] or ansible_facts['architecture'] == 'x86_64'
+    fail_msg: The rocm and vulkan variants exist only for linux/amd64.
+    quiet: true
+
+- name: Check managed variables are not overridden
+  ansible.builtin.assert:
+    that:
+      - "'PIAP_TOKEN' not in piap_node_env"
+      - "'PIAP_TOKEN_FILE' not in piap_node_env"
+      - "'PIAP_NAME' not in piap_node_env"
+    fail_msg: Do not set PIAP_TOKEN, PIAP_TOKEN_FILE or PIAP_NAME in piap_node_env; use piap_node_token and piap_node_name.
+    quiet: true

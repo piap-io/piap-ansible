@@ -1,0 +1,7 @@
+---
+profile: production
+exclude_paths:
+  - .git/
+  - collections/
+  - .ansible/
+mock_roles: []

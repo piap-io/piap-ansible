@@ -1,0 +1,53 @@
+---
+- name: Check whether the unit exists
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ piap_node_service_name }}.service"
+  register: piap_node_unit
+
+- name: Stop and disable the piap node (graceful shutdown)
+  ansible.builtin.systemd_service:
+    name: "{{ piap_node_service_name }}"
+    state: stopped
+    enabled: false
+  when: piap_node_unit.stat.exists
+
+- name: Remove the systemd unit
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ piap_node_service_name }}.service"
+    state: absent
+  notify: Reload systemd
+
+- name: Remove the configuration and the token
+  ansible.builtin.file:
+    path: /etc/piap
+    state: absent
+
+- name: Remove the Docker proxy drop-in
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d/piap-proxy.conf
+    state: absent
+
+- name: Log out of the piap registry
+  ansible.builtin.command:
+    argv: [docker, logout, "{{ piap_node_registry }}"]
+  register: piap_node_logout
+  changed_when: "'Removing login credentials' in piap_node_logout.stdout"
+  failed_when: false
+
+- name: Remove the data volume
+  ansible.builtin.command:
+    argv: [docker, volume, rm, "{{ piap_node_data_volume }}"]
+  register: piap_node_volume_rm
+  changed_when: piap_node_volume_rm.rc == 0
+  failed_when: piap_node_volume_rm.rc != 0 and 'no such volume' not in (piap_node_volume_rm.stderr | lower)
+  when:
+    - piap_node_remove_data | bool
+    - not (piap_node_data_is_path | bool)
+
+- name: Remove the host data directory
+  ansible.builtin.file:
+    path: "{{ piap_node_data_volume }}"
+    state: absent
+  when:
+    - piap_node_remove_data | bool
+    - piap_node_data_is_path | bool

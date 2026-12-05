@@ -1,0 +1,30 @@
+---
+piap_node_variant_by_vendor:
+  nvidia: cuda
+  amd: "{{ piap_node_amd_variant }}"
+  intel: vulkan
+
+piap_node_variant: "{{ piap_node_variant_by_vendor[piap_node_gpu_vendor] if piap_node_gpu | bool else 'cpu' }}"
+piap_node_image_tag: "{{ (piap_node_version ~ '-' ~ piap_node_variant) if (piap_node_version | string | length > 0) else piap_node_variant }}"
+piap_node_image: "{{ piap_node_image_repository }}:{{ piap_node_image_tag }}"
+piap_node_registry: "{{ piap_node_image_repository.split('/') | first }}"
+
+piap_node_deb_arch_map:
+  x86_64: amd64
+  aarch64: arm64
+piap_node_deb_arch: "{{ piap_node_deb_arch_map[ansible_facts['architecture']] | default(ansible_facts['architecture']) }}"
+
+piap_node_docker_repo_distro: "{{ 'rhel' if ansible_facts['distribution'] == 'RedHat' else 'centos' }}"
+
+piap_node_env_managed:
+  PIAP_NAME: "{{ piap_node_name }}"
+  PIAP_TOKEN_FILE: /run/secrets/piap_token
+piap_node_env_acceleration: "{{ {'PIAP_ACCELERATION': piap_node_gpu_vendor} if piap_node_gpu | bool else {} }}"
+piap_node_env_proxy: >-
+  {{ ({'HTTPS_PROXY': piap_node_https_proxy} if piap_node_https_proxy | length > 0 else {})
+     | combine({'NO_PROXY': piap_node_no_proxy} if piap_node_no_proxy | length > 0 else {}) }}
+piap_node_env_all: "{{ piap_node_env_acceleration | combine(piap_node_env_proxy, piap_node_env, piap_node_env_managed) }}"
+
+piap_node_data_is_path: "{{ piap_node_data_volume is match('^/') }}"
+
+piap_node_gpu_group_names: "{{ ['video', 'render'] if piap_node_variant == 'rocm' else ['render'] }}"

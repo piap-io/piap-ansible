@@ -1,0 +1,54 @@
+---
+# Server token (piap_st_...) with the pull and computers scopes.
+# Define it encrypted with ansible-vault, never in plain text.
+piap_node_token: ""
+
+# Image. The tag is <version>-<variant>; an empty version uses the floating tag.
+piap_node_image_repository: registry.piap.io/piap/node
+piap_node_version: "0.1.0"
+
+# GPU. With piap_node_gpu: true the variant follows the vendor:
+# nvidia -> cuda, amd -> rocm (or vulkan), intel -> vulkan.
+piap_node_gpu: false
+piap_node_gpu_vendor: nvidia
+# Only for AMD cards that ROCm does not support: set to vulkan.
+piap_node_amd_variant: rocm
+
+# Name shown in My computers (PIAP_NAME).
+piap_node_name: "{{ inventory_hostname_short }}"
+
+# Additional documented container variables (PIAP_NETWORK, PIAP_MODELS,
+# PIAP_MAX_MEMORY_PERCENT, PIAP_DISK_GB, PIAP_MAX_CONCURRENT, PIAP_HOURS,
+# PIAP_DAYS, TZ, PIAP_YIELD, PIAP_OWN_USE, ...). Never put the token here.
+piap_node_env: {}
+
+# Outbound HTTPS proxy for the container and for Docker image pulls.
+piap_node_https_proxy: ""
+piap_node_no_proxy: ""
+
+# /data volume: a Docker named volume or an absolute host path (owned by 65532).
+piap_node_data_volume: piap-data
+
+piap_node_container_name: piap-node
+piap_node_service_name: piap-node
+
+# Graceful shutdown: grace (PIAP_GRACE_SECONDS, 60 by default) plus about 30 s.
+piap_node_stop_timeout: 90
+
+# Publish the health, status and metrics port on 127.0.0.1 only.
+piap_node_publish_metrics: true
+piap_node_metrics_bind: "127.0.0.1:9090:9090"
+
+# Host preparation.
+piap_node_install_docker: true
+piap_node_install_nvidia_toolkit: true
+piap_node_nvidia_min_driver: 531
+piap_node_enable_ntp: true
+
+# Wait for /readyz after (re)starting the service (needs piap_node_publish_metrics).
+piap_node_wait_ready: false
+piap_node_wait_ready_retries: 30
+piap_node_wait_ready_delay: 10
+
+# Remove playbook: also delete the /data volume (the computer then joins as a new one).
+piap_node_remove_data: false

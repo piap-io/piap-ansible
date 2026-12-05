@@ -1,0 +1,42 @@
+---
+- name: Check the GPU device nodes
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ ['/dev/kfd', '/dev/dri'] if piap_node_variant == 'rocm' else ['/dev/dri'] }}"
+  register: piap_node_gpu_devices
+
+- name: Fail when a GPU device node is missing
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+    fail_msg: >-
+      {{ item.item }} does not exist. The {{ piap_node_variant }} variant needs the kernel driver
+      (amdgpu, i915 or xe) loaded on the host.
+    quiet: true
+  loop: "{{ piap_node_gpu_devices.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the host groups
+  ansible.builtin.getent:
+    database: group
+
+- name: Check the video and render groups exist
+  ansible.builtin.assert:
+    that:
+      - piap_node_gpu_group_names | difference(ansible_facts['getent_group'].keys() | list) | length == 0
+    fail_msg: "The host must have the groups {{ piap_node_gpu_group_names | join(', ') }} (they own the GPU device nodes)."
+    quiet: true
+
+- name: Set the group IDs added to the container
+  ansible.builtin.set_fact:
+    piap_node_group_add: "{{ piap_node_gpu_group_names | map('extract', ansible_facts['getent_group'], 1) | list }}"
+
+- name: Allow containers to use devices with SELinux
+  ansible.posix.seboolean:
+    name: container_use_devices
+    state: true
+    persistent: true
+  when:
+    - ansible_facts['selinux'] is defined
+    - ansible_facts['selinux']['status'] | default('disabled') == 'enabled'

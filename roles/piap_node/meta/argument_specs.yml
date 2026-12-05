@@ -1,0 +1,103 @@
+---
+argument_specs:
+  main:
+    short_description: Install Docker and run the official piap node container.
+    options:
+      piap_node_token:
+        type: str
+        required: true
+        no_log: true
+        description: Server token with the pull and computers scopes (use ansible-vault).
+      piap_node_image_repository:
+        type: str
+        default: registry.piap.io/piap/node
+        description: Official image repository.
+      piap_node_version:
+        type: str
+        default: "0.1.0"
+        description: Pinned version; empty uses the floating tag of the variant.
+      piap_node_gpu:
+        type: bool
+        default: false
+        description: Use a GPU.
+      piap_node_gpu_vendor:
+        type: str
+        default: nvidia
+        choices: [nvidia, amd, intel]
+        description: GPU vendor when piap_node_gpu is true.
+      piap_node_amd_variant:
+        type: str
+        default: rocm
+        choices: [rocm, vulkan]
+        description: Variant for AMD GPUs.
+      piap_node_name:
+        type: str
+        description: PIAP_NAME shown in My computers.
+      piap_node_env:
+        type: dict
+        default: {}
+        description: Additional documented container variables.
+      piap_node_https_proxy:
+        type: str
+        default: ""
+        description: HTTPS_PROXY for the container and Docker.
+      piap_node_no_proxy:
+        type: str
+        default: ""
+        description: NO_PROXY for the container and Docker.
+      piap_node_data_volume:
+        type: str
+        default: piap-data
+        description: Named volume or absolute path mounted at /data.
+      piap_node_container_name:
+        type: str
+        default: piap-node
+        description: Container name.
+      piap_node_service_name:
+        type: str
+        default: piap-node
+        description: systemd unit name.
+      piap_node_stop_timeout:
+        type: int
+        default: 90
+        description: Seconds Docker waits on stop.
+      piap_node_publish_metrics:
+        type: bool
+        default: true
+        description: Publish port 9090 on the loopback interface.
+      piap_node_metrics_bind:
+        type: str
+        default: "127.0.0.1:9090:9090"
+        description: Docker -p value for the metrics port.
+      piap_node_install_docker:
+        type: bool
+        default: true
+        description: Install Docker Engine from the official Docker repository.
+      piap_node_install_nvidia_toolkit:
+        type: bool
+        default: true
+        description: Install NVIDIA Container Toolkit with an NVIDIA GPU.
+      piap_node_nvidia_min_driver:
+        type: int
+        default: 531
+        description: Minimum NVIDIA driver major version.
+      piap_node_enable_ntp:
+        type: bool
+        default: true
+        description: Enable NTP synchronisation with timedatectl.
+      piap_node_wait_ready:
+        type: bool
+        default: false
+        description: Wait for /readyz after (re)starting.
+      piap_node_wait_ready_retries:
+        type: int
+        default: 30
+        description: Retries while waiting for /readyz.
+      piap_node_wait_ready_delay:
+        type: int
+        default: 10
+        description: Seconds between retries.
+      piap_node_remove_data:
+        type: bool
+        default: false
+        description: Remove playbook also deletes the /data volume.

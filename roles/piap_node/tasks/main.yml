@@ -1,0 +1,32 @@
+---
+- name: Validate the configuration
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Enable NTP time synchronisation
+  ansible.builtin.import_tasks: time.yml
+  when: piap_node_enable_ntp | bool
+
+- name: Install Docker Engine
+  ansible.builtin.include_tasks: "docker-{{ ansible_facts['os_family'] | lower }}.yml"
+  when: piap_node_install_docker | bool
+
+- name: Configure the Docker proxy
+  ansible.builtin.import_tasks: docker-proxy.yml
+
+- name: Prepare the NVIDIA GPU
+  ansible.builtin.include_tasks: gpu-nvidia.yml
+  when:
+    - piap_node_gpu | bool
+    - piap_node_gpu_vendor == 'nvidia'
+
+- name: Prepare the AMD or Intel GPU
+  ansible.builtin.include_tasks: gpu-amd-intel.yml
+  when:
+    - piap_node_gpu | bool
+    - piap_node_gpu_vendor in ['amd', 'intel']
+
+- name: Flush handlers before starting the node
+  ansible.builtin.meta: flush_handlers
+
+- name: Run the piap node
+  ansible.builtin.import_tasks: node.yml
